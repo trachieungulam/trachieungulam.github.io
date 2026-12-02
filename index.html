@@ -2299,13 +2299,9 @@
     function onListenErr(err) {
       console.warn('Firestore listen:', err);
       fb.connected = false;
-      const code = err && err.code;
-      if (code === 'permission-denied') {
+      if (err && err.code === 'permission-denied') {
         updateSyncStatusUI('denied');
-        showToast('Firebase từ chối truy cập — cần Publish Firestore Rules mới', 'error');
-      } else if (code === 'not-found' || code === 'failed-precondition') {
-        updateSyncStatusUI('denied');
-        showToast('Chưa tạo Firestore Database trong Firebase', 'error');
+        showToast('Firebase từ chối truy cập — cần sửa Firestore Rules', 'error');
       } else {
         updateSyncStatusUI('offline');
       }
@@ -2386,9 +2382,7 @@
         const code = String((err && err.code) || '');
         if (code.startsWith('auth/')) {
           updateSyncStatusUI('denied');
-          showToast(code === 'auth/configuration-not-found'
-            ? 'Chưa bấm "Get started" trong Firebase Authentication'
-            : 'Chưa bật đăng nhập Anonymous trong Firebase Authentication', 'error');
+          showToast('Chưa bật đăng nhập Anonymous trong Firebase Authentication', 'error');
         } else {
           updateSyncStatusUI('offline');
         }
