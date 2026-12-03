@@ -1206,10 +1206,31 @@
       flex-shrink: 0;
     }
     .icon-btn.danger { color: #F43F5E; background: rgba(244, 63, 94, 0.1); }
+    .cart-row { display: flex; gap: 8px; align-items: stretch; pointer-events: auto; }
+    .cart-row .floating-cart-btn { flex: 1; min-width: 0; }
+    .cart-sub-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; }
+    .ready-btn {
+      flex-shrink: 0; width: 82px; border-radius: 18px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1px; font-size: 11.5px; font-weight: 900;
+      background: linear-gradient(135deg, #34D399, #059669); color: #03140D;
+      box-shadow: 0 12px 30px -6px rgba(16, 185, 129, 0.5);
+    }
+    .ready-btn.done { background: #0E1512; color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.5); box-shadow: none; }
+    .round-banner {
+      border-radius: 18px; padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(14, 21, 18, 0.95));
+      border: 1px solid rgba(16, 185, 129, 0.38);
+    }
+    .round-banner.other { background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(14, 21, 18, 0.95)); border-color: rgba(245, 158, 11, 0.45); }
+    .round-btn { flex-shrink: 0; padding: 9px 12px; border-radius: 12px; font-size: 12px; font-weight: 900; background: linear-gradient(135deg, #FDE68A, #F59E0B); color: #050706; }
+    .ready-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ready-chip { padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; border: 1px solid var(--border-subtle); background: var(--bg-card); color: #94A3B8; }
+    .ready-chip.ok { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: #6EE7B7; }
     .drink-card { content-visibility: auto; contain-intrinsic-size: auto 70px; }
     .search-input::-webkit-search-cancel-button { display: none; }
     .bottom-sheet { overscroll-behavior: contain; }
     .sheet-body { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .sheet-body > * { flex-shrink: 0; }
     @media (prefers-reduced-motion: reduce) { .bottom-sheet { animation: none; } }
   </style>
 </head>
@@ -1308,6 +1329,11 @@
         <div id="shopPillTabs" class="pill-scroll no-scrollbar"></div>
       </section>
 
+      <!-- ĐỢT GỌI NƯỚC ĐANG MỞ -->
+      <section class="section-pad">
+        <div id="roundBanner" class="round-banner hidden"></div>
+      </section>
+
       <!-- STICKY SEARCH & CATEGORIES (Ẩn lưới tên ở màn hình ngoài để siêu gọn) -->
       <section class="sticky-filter-bar">
         <div class="search-box">
@@ -1391,6 +1417,7 @@
 
     <!-- ==================== FLOATING CART BAR ==================== -->
     <div id="floatingCartBar" class="floating-cart hidden">
+      <div class="cart-row">
       <button type="button" class="floating-cart-btn" onclick="openBillSheet()">
         <div class="cart-left-group">
           <div id="cartBadgeCups" class="cart-cup-square">0</div>
@@ -1401,8 +1428,13 @@
             <div id="cartPeopleText" class="cart-sub-line">0 thành viên đã đặt</div>
           </div>
         </div>
-        <span class="cart-cta-pill">Hóa đơn →</span>
+        <span class="cart-cta-pill">Đơn chung →</span>
       </button>
+      <button type="button" id="readyBtn" class="ready-btn hidden" onclick="toggleMyReady()">
+        <span id="readyBtnIcon" style="font-size:17px;">✓</span>
+        <span id="readyBtnText">Mình xong</span>
+      </button>
+      </div>
     </div>
 
     <!-- ==================== BOTTOM SHEET 1: CHỌN MÓN & TOPPING ==================== -->
@@ -1523,6 +1555,9 @@
         </div>
 
         <div class="sheet-body no-scrollbar">
+          <!-- AI ĐÃ CHỌN XONG -->
+          <div id="readyStrip" class="ready-strip"></div>
+
           <!-- CHỌN HÌNH THỨC THANH TOÁN: TỰ TRẢ THEO TÊN VS AI BAO CỘNG TIỀN -->
           <div class="sponsor-panel">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -1558,7 +1593,7 @@
           </button>
           <button type="button" class="btn-emerald-save" onclick="saveOrderToHistory()">
             <span>💾</span>
-            <span>Chốt đơn & Lưu Sổ tiền</span>
+            <span>Chốt đơn & gửi cả nhóm</span>
           </button>
         </div>
       </div>
@@ -1670,6 +1705,25 @@
           <button type="button" onclick="pickNewMe()" style="background:#F59E0B; color:#050706; font-size:12.5px; font-weight:900; padding:0 14px; border-radius:12px; flex-shrink:0;">Thêm</button>
         </div>
         <button type="button" onclick="closeMeModal()" style="align-self:flex-end; font-size:12.5px; font-weight:700; color:#94A3B8; padding:8px 4px;">Để sau</button>
+      </div>
+    </div>
+
+    <!-- ==================== POPUP ĐÃ CHỐT ĐƠN (HIỆN TRÊN MỌI MÁY) ==================== -->
+    <div id="closedModal" class="backdrop center-modal hidden" style="z-index:65;" onclick="if(event.target===this) closeClosedModal()">
+      <div class="modal-card" style="max-width:400px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <h3 style="font-size:15.5px; font-weight:900; color:#FFFFFF;">✅ Đã chốt đơn</h3>
+          <button type="button" class="btn-close-round" onclick="closeClosedModal()">✕</button>
+        </div>
+        <p id="closedMeta" style="font-size:12.5px; color:#FDE68A; font-weight:700; line-height:1.45;"></p>
+        <div id="closedPeople" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <pre id="closedMsg" class="zalo-pre" style="max-height:30vh; overflow-y:auto; margin-top:0;"></pre>
+        <button type="button" class="btn-gold-submit" onclick="copyClosedMessage()">
+          <span>📋</span><span>Copy tin nhắn gửi quán</span>
+        </button>
+        <button type="button" class="btn-emerald-save" onclick="closeClosedModal(); switchMainTab('history');">
+          <span>📒</span><span>Xem Sổ tiền</span>
+        </button>
       </div>
     </div>
 
@@ -2095,12 +2149,53 @@
           for (const [did, c] of Object.entries(map)) if (safeId(did)) itemOrderCount[sid][did] = num(c, 0, 1e7);
         }
       }
+      // Đợt gọi nước đang mở, ai đã bấm "Xong", lần chốt đơn gần nhất
+      const round = m.round && typeof m.round === 'object' && safeId(m.round.shopId)
+        ? { shopId: safeId(m.round.shopId), by: str(m.round.by, 40), at: num(m.round.at, 0, 9e15) }
+        : null;
+      const ready = {};
+      if (m.ready && typeof m.ready === 'object') {
+        Object.keys(m.ready).slice(0, 60).forEach(k => { if (m.ready[k] === true) ready[str(k, 40)] = true; });
+      }
+      const lastClosed = m.lastClosed && typeof m.lastClosed === 'object' && safeId(m.lastClosed.histId)
+        ? {
+            histId: safeId(m.lastClosed.histId), by: str(m.lastClosed.by, 40), uid: str(m.lastClosed.uid, 64),
+            shopName: str(m.lastClosed.shopName, 60), total: num(m.lastClosed.total, 0, 1e10), at: num(m.lastClosed.at, 0, 9e15)
+          }
+        : null;
       return {
         shops: shops.length ? shops : presetShops(),
         members: members.length ? members : [...DEFAULT_MEMBERS],
         sponsorByShop,
-        itemOrderCount
+        itemOrderCount,
+        round,
+        ready,
+        lastClosed
       };
+    }
+
+    // Tin nhắn đặt nước chuẩn gửi quán (dùng cho hóa đơn, popup chốt đơn và sổ tiền)
+    function buildOrderMessage(shopName, orders, sponsor, includeSplit = true) {
+      const grouped = buildGroupedLines(orders);
+      const totalCups = orders.reduce((s, o) => s + o.qty, 0);
+      const totalMoney = orders.reduce((s, o) => s + getItemUnitPrice(o) * o.qty, 0);
+      const lines = [
+        `👑 ORDER ${String(shopName).toUpperCase()} (${totalCups} ly)`,
+        ...grouped.map((g, i) => `${i + 1}. ${g.qty}x ${g.drinkName}${g.modifier ? ` [${g.modifier}]` : ''} - ${formatShortMoney(g.total)}`),
+        `-----------------------`,
+        `💰 TỔNG CỘNG: ${formatMoney(totalMoney)}`
+      ];
+      if (includeSplit) {
+        if (sponsor) {
+          lines.push(`👑 ĐẠI GIA BAO HỘI: ${sponsor} (${formatMoney(totalMoney)})`);
+        } else {
+          lines.push(`📋 CHI TIẾT TỰ TRẢ:`);
+          const per = new Map();
+          orders.forEach(o => per.set(o.personName, (per.get(o.personName) || 0) + getItemUnitPrice(o) * o.qty));
+          per.forEach((sum, person) => lines.push(`• ${person}: ${formatShortMoney(sum)}`));
+        }
+      }
+      return lines.join('\n');
     }
 
     const artCache = new Map();
@@ -2230,7 +2325,8 @@
       selectedToppings: [], editingId: null
     };
 
-    const fb = { connected: false, uid: '', fs: null, db: null, roomRef: null, unsubs: [], firstOrders: true };
+    const fb = { connected: false, uid: '', fs: null, db: null, roomRef: null, unsubs: [], firstOrders: true, metaLoaded: false, denied: false };
+    let pendingClosed = null; // mã hóa đơn vừa được người khác chốt, chờ tải xong để hiện popup
 
     function isOpen(id) { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); }
 
@@ -2246,6 +2342,10 @@
         }
         if (isOpen('view-history')) renderHistoryView();
         if (isOpen('shopManagerBackdrop')) renderShopManagerContent(false);
+        if (pendingClosed) {
+          const rec = state.history.find(h => h.id === pendingClosed);
+          if (rec) { pendingClosed = null; showClosedModal(rec, state.lastClosed && state.lastClosed.by); }
+        }
         if (isOpen('meModal')) renderMeChoices();
       });
     }
@@ -2264,7 +2364,10 @@
     }
     function metaStamp() { return { updatedAt: Date.now(), updatedBy: fb.uid }; }
     function metaPayload() {
-      return clone({ members: state.members, shops: state.shops, itemOrderCount: state.itemOrderCount, sponsorByShop: state.sponsorByShop, ...metaStamp() });
+      return clone({
+        members: state.members, shops: state.shops, itemOrderCount: state.itemOrderCount, sponsorByShop: state.sponsorByShop,
+        round: state.round || null, ready: state.ready || {}, lastClosed: state.lastClosed || null, ...metaStamp()
+      });
     }
 
     function updateSyncStatusUI(mode) {
@@ -2300,6 +2403,7 @@
       console.warn('Firestore listen:', err);
       fb.connected = false;
       const code = err && err.code;
+      if (code === 'permission-denied' || code === 'not-found' || code === 'failed-precondition') fb.denied = true;
       if (code === 'permission-denied') {
         updateSyncStatusUI('denied');
         showToast('Firebase từ chối truy cập — cần Publish Firestore Rules mới', 'error');
@@ -2338,6 +2442,8 @@
         fb.roomRef = fsMod.doc(db, 'artifacts', APP_ID, 'public', 'data', 'ngu_lam_rooms', ROOM_ID);
         fb.connected = true;
         fb.firstOrders = true;
+        fb.metaLoaded = false;
+        fb.denied = false;
         fb.unsubs.forEach(u => u());
         fb.unsubs = [];
 
@@ -2347,10 +2453,33 @@
             if (!snap.metadata.fromCache) fsMod.setDoc(fb.roomRef, metaPayload()).catch(cloudErr);
             return;
           }
+          const prevRoundAt = state.round ? state.round.at : null;
+          const prevClosedAt = state.lastClosed ? state.lastClosed.at : null;
+          const first = !fb.metaLoaded;
           Object.assign(state, cleanMeta(snap.data()));
+          fb.metaLoaded = true;
+
+          // Đợt gọi nước mới (hoặc lần đầu mở app) → tự chuyển sang đúng quán cả nhóm đang gọi
+          if (state.round && state.shops.some(s => s.id === state.round.shopId) &&
+              (first || state.round.at !== prevRoundAt) && device.activeShopId !== state.round.shopId) {
+            device.activeShopId = state.round.shopId;
+            saveDevice();
+            activeCategory = 'Tất cả';
+            if (!first) {
+              const sh = state.shops.find(s => s.id === state.round.shopId);
+              showToast(`🔔 ${state.round.by || 'Nhóm'} mở đợt gọi nước ở ${sh ? sh.name : 'quán'}`);
+            }
+          }
+          // Có người vừa chốt đơn → mọi máy hiện hóa đơn + tin nhắn
+          if (!first && state.lastClosed && state.lastClosed.at !== prevClosedAt && state.lastClosed.uid !== fb.uid) {
+            pendingClosed = state.lastClosed.histId;
+          }
+
           saveCache();
-          fb.connected = true;
-          updateSyncStatusUI('online');
+          if (!fb.denied) {
+            fb.connected = true;
+            updateSyncStatusUI('online');
+          }
           scheduleRender();
         }, onListenErr));
 
@@ -2386,9 +2515,18 @@
         const code = String((err && err.code) || '');
         if (code.startsWith('auth/')) {
           updateSyncStatusUI('denied');
-          showToast(code === 'auth/configuration-not-found'
-            ? 'Chưa bấm "Get started" trong Firebase Authentication'
-            : 'Chưa bật đăng nhập Anonymous trong Firebase Authentication', 'error');
+          const hints = {
+            'auth/configuration-not-found': 'Chưa bấm "Get started" trong Authentication',
+            'auth/operation-not-allowed': 'Chưa bật Anonymous trong Authentication',
+            'auth/admin-restricted-operation': 'Anonymous chưa bật, hoặc đang tắt "Enable create (sign-up)" trong Authentication → Settings',
+            'auth/network-request-failed': 'Mất mạng — kiểm tra kết nối',
+            'auth/invalid-api-key': 'API key không đúng',
+            'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'API key không đúng'
+          };
+          const msg = (hints[code] || 'Lỗi đăng nhập Firebase') + ` [${code}]`;
+          showToast(msg, 'error');
+          const sub = document.getElementById('syncModalSubStatus');
+          if (sub) sub.textContent = '🔴 ' + msg;
         } else {
           updateSyncStatusUI('offline');
         }
@@ -2440,6 +2578,27 @@
       saveCache();
       if (fsOk()) fb.fs.updateDoc(fb.roomRef, { members: fb.fs.arrayUnion(name), ...metaStamp() }).catch(cloudErr);
       return name;
+    }
+    function opStartRound(shopId) {
+      state.round = { shopId, by: device.me || '', at: Date.now() };
+      state.ready = {};
+      saveCache();
+      if (fsOk()) fb.fs.updateDoc(fb.roomRef, { round: clone(state.round), ready: {}, ...metaStamp() }).catch(cloudErr);
+    }
+    function opEndRound() {
+      state.round = null;
+      state.ready = {};
+      saveCache();
+      if (fsOk()) fb.fs.updateDoc(fb.roomRef, { round: null, ready: {}, ...metaStamp() }).catch(cloudErr);
+    }
+    function opSetReady(name, val) {
+      if (!name) return;
+      if (val) state.ready[name] = true; else delete state.ready[name];
+      saveCache();
+      if (fsOk()) {
+        const f = fb.fs;
+        f.updateDoc(fb.roomRef, new f.FieldPath('ready', name), val ? true : f.deleteField(), 'updatedAt', Date.now()).catch(cloudErr);
+      }
     }
     function opTogglePaid(histId, idx) {
       const rec = state.history.find(h => h.id === histId) || (historyAll || []).find(h => h.id === histId);
@@ -2545,6 +2704,7 @@
 
       renderCategoryFilterRow();
       renderDrinkList();
+      renderRoundBanner();
       updateFloatingCartBar();
       updateHistoryBadge();
       updateMeChip();
@@ -2633,8 +2793,84 @@
       document.getElementById('cartBadgeCups').textContent = totalCups;
       document.getElementById('cartTotalCupsText').textContent = `${totalCups} ly`;
       document.getElementById('cartTotalMoneyText').textContent = formatMoney(totalMoney);
-      document.getElementById('cartPeopleText').textContent = `${people.length} người: ${people.join(', ')}`;
+      const readyPeople = people.filter(p => state.ready[p]);
+      const waiting = people.filter(p => !state.ready[p]);
+      document.getElementById('cartPeopleText').textContent = waiting.length
+        ? `✓ ${readyPeople.length}/${people.length} xong • chờ ${waiting.join(', ')}`
+        : `✓ Cả ${people.length} người đã xong — chốt được rồi!`;
+
+      // Nút "Mình xong": chỉ hiện khi máy này đã chọn tên và có món trong đơn
+      const btn = document.getElementById('readyBtn');
+      const meHasOrder = device.me && people.includes(device.me);
+      btn.classList.toggle('hidden', !meHasOrder);
+      if (meHasOrder) {
+        const done = !!state.ready[device.me];
+        btn.classList.toggle('done', done);
+        document.getElementById('readyBtnIcon').textContent = done ? '✓' : '👍';
+        document.getElementById('readyBtnText').textContent = done ? 'Đã xong' : 'Mình xong';
+      }
       bar.classList.remove('hidden');
+    }
+
+    function getRoundPeople(shopId) {
+      return [...new Set(state.orders.filter(o => o.shopId === shopId).map(o => o.personName))];
+    }
+
+    function renderRoundBanner() {
+      const el = document.getElementById('roundBanner');
+      const r = state.round;
+      const shop = r && state.shops.find(s => s.id === r.shopId);
+      if (!shop) { el.classList.add('hidden'); return; }
+      const people = getRoundPeople(shop.id);
+      const readyN = people.filter(p => state.ready[p]).length;
+      const here = getActiveShop().id === shop.id;
+      el.classList.remove('hidden');
+      el.classList.toggle('other', !here);
+      const who = r.by ? `${esc(r.by)} mở` : 'Đang mở';
+      el.innerHTML = here
+        ? `<div style="min-width:0;">
+             <div style="font-size:13px; font-weight:900; color:#A7F3D0;">🔔 Đợt gọi nước ở ${esc(shop.name)}</div>
+             <div style="font-size:11.5px; color:#94A3B8; margin-top:2px;">${who} • ${people.length} người đã chọn • ${readyN} xong. Chọn món rồi bấm <b style="color:#6EE7B7;">👍 Mình xong</b></div>
+           </div>`
+        : `<div style="min-width:0;">
+             <div style="font-size:13px; font-weight:900; color:#FDE68A;">🔔 Nhóm đang gọi ở ${esc(shop.name)}</div>
+             <div style="font-size:11.5px; color:#94A3B8; margin-top:2px;">${people.length} người đã chọn món. Bạn đang xem quán khác.</div>
+           </div>
+           <button type="button" class="round-btn" data-act="selectShop" data-arg="${esc(shop.id)}">Vào đơn →</button>`;
+    }
+
+    function toggleMyReady() {
+      if (!device.me) return openMeModal();
+      const val = !state.ready[device.me];
+      opSetReady(device.me, val);
+      renderOrderScreen();
+      if (isOpen('billSheetBackdrop')) renderBillSheetContent();
+      showToast(val ? `👍 ${device.me} đã chọn xong!` : 'Đã mở lại để chọn thêm món');
+    }
+
+    // Popup "Đã chốt đơn" — hiện trên máy người chốt và mọi máy khác
+    let closedMsgText = '';
+    function showClosedModal(rec, byName) {
+      closedMsgText = buildOrderMessage(rec.shopName, rec.rawOrders, rec.sponsorName, true);
+      const d = new Date(rec.createdAt);
+      const t = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('closedMeta').textContent =
+        `${byName ? byName + ' đã chốt' : 'Đã chốt'} đơn ${rec.shopName} lúc ${t} • ${rec.totalCups} ly • ${formatMoney(rec.totalMoney)}`;
+      document.getElementById('closedPeople').innerHTML = rec.members.map(m => `
+        <div style="display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:7px 10px; border-radius:10px; background:${device.me === m.name ? 'rgba(245,158,11,0.16)' : 'rgba(255,255,255,0.04)'};">
+          <span style="font-weight:800; color:#F1F5F9;">${m.isSponsor ? '👑 ' : '👤 '}${esc(m.name)}${device.me === m.name ? ' (bạn)' : ''}</span>
+          <span style="font-weight:900; color:${m.amount ? '#FDE68A' : '#6EE7B7'};">${rec.sponsorName ? (m.isSponsor ? 'Bao ' + formatMoney(m.amount) : 'Được bao') : formatMoney(m.amount)}</span>
+        </div>`).join('');
+      document.getElementById('closedMsg').textContent = closedMsgText;
+      ['drinkSheetBackdrop', 'billSheetBackdrop'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('closedModal').classList.remove('hidden');
+    }
+    function closeClosedModal() { document.getElementById('closedModal').classList.add('hidden'); }
+    function copyClosedMessage() { copyText(closedMsgText, 'Đã copy tin nhắn gửi quán!'); }
+    function copyHistoryMessage(histId) {
+      const rec = state.history.find(h => h.id === histId) || (historyAll || []).find(h => h.id === histId);
+      if (!rec || !rec.rawOrders.length) return showToast('Đơn này không còn chi tiết món', 'error');
+      copyText(buildOrderMessage(rec.shopName, rec.rawOrders, rec.sponsorName, true), 'Đã copy tin nhắn của đơn này!');
     }
 
     // =========================================================================
@@ -2835,6 +3071,10 @@
         toppings: clone(sheetState.selectedToppings), note, createdAt: now + i, by: fb.uid
       }));
       opAddOrders(newOrders);
+      // Chưa có đợt gọi nước nào → món đầu tiên tự mở đợt mới ở quán này
+      if (!state.round || !state.shops.some(s => s.id === state.round.shopId)) opStartRound(shop.id);
+      // Ai thêm món mới sau khi đã bấm "Xong" thì chuyển lại thành "đang chọn"
+      selected.forEach(p => { if (state.ready[p]) opSetReady(p, false); });
       if (!device.me) { device.lastPeople = selected; saveDevice(); }
       closeDrinkSheet();
       renderOrderScreen();
@@ -2886,6 +3126,7 @@
       const item = state.orders.find(o => o.id === orderId);
       if (!item) return;
       opDeleteOrders([item]);
+      if (state.round && state.round.shopId === item.shopId && !state.orders.some(o => o.shopId === item.shopId)) opEndRound();
       scheduleRender();
     }
     async function clearCurrentShopCart() {
@@ -2895,7 +3136,11 @@
       const ok = await askConfirm(`Xóa toàn bộ ${removed.length} món trong giỏ ${shop.name}? Món của cả nhóm sẽ bị xóa.`, 'Xóa hết');
       if (!ok) return;
       delete state.sponsorByShop[shop.id];
-      opDeleteOrders(removed, fsOk() ? { [`sponsorByShop.${shop.id}`]: fb.fs.deleteField() } : null);
+      const endRound = state.round && state.round.shopId === shop.id;
+      if (endRound) { state.round = null; state.ready = {}; }
+      opDeleteOrders(removed, fsOk()
+        ? { [`sponsorByShop.${shop.id}`]: fb.fs.deleteField(), ...(endRound ? { round: null, ready: {} } : {}) }
+        : null);
       closeBillSheet();
       renderOrderScreen();
       showToast('Đã xóa sạch giỏ hàng quán này');
@@ -2931,6 +3176,14 @@
       badge.textContent = sponsor ? `👑 ${sponsor} bao (${formatShortMoney(totalMoney)})` : '👤 Tự trả theo tên';
       badge.style.color = sponsor ? '#FDE68A' : '#6EE7B7';
 
+      const people = [...new Set(orders.map(o => o.personName))];
+      const waiting = people.filter(p => !state.ready[p]);
+      document.getElementById('readyStrip').innerHTML =
+        `<div style="width:100%; font-size:12px; font-weight:900; color:${waiting.length ? '#FDE68A' : '#6EE7B7'};">
+           ${waiting.length ? `⏳ Còn ${waiting.length} người đang chọn` : '✅ Mọi người đã chọn xong — chốt đơn được rồi!'}
+         </div>` +
+        people.map(p => `<span class="ready-chip ${state.ready[p] ? 'ok' : ''}">${state.ready[p] ? '✓' : '⏳'} ${esc(p)}${p === device.me ? ' (bạn)' : ''}</span>`).join('');
+
       const activePeople = [...new Set([...state.members, ...orders.map(o => o.personName)])];
       document.getElementById('sponsorButtonsGrid').innerHTML =
         `<button type="button" class="sponsor-btn ${!sponsor ? 'active-self' : ''}" data-act="setSponsor" data-arg="">👤 Tự trả theo tên</button>` +
@@ -2961,7 +3214,7 @@
         const isSponsor = sponsor === person;
         return `<div class="bill-card-box">
             <div style="padding:10px 14px; background:rgba(245,158,11,0.1); border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <span style="font-size:13px; font-weight:900; color:#FFFFFF;">${isSponsor ? '👑 ' : '👤 '}${esc(person)}</span>
+              <span style="font-size:13px; font-weight:900; color:#FFFFFF;">${isSponsor ? '👑 ' : '👤 '}${esc(person)} <span style="font-size:10.5px; font-weight:800; color:${state.ready[person] ? '#6EE7B7' : '#94A3B8'};">${state.ready[person] ? '✓ Xong' : '⏳ Đang chọn'}</span></span>
               <span style="font-size:13px; font-weight:900; color:${sponsor ? (isSponsor ? '#FDE68A' : '#6EE7B7') : '#F59E0B'}; text-align:right;">
                 ${sponsor ? (isSponsor ? `Bao cả hội: ${formatMoney(totalMoney)}` : `0đ (Được ${esc(sponsor)} bao)`) : formatMoney(pTotal)}
               </span>
@@ -2984,23 +3237,7 @@
       }).join('');
 
       const includeSplit = document.getElementById('includeSplitInZalo').checked;
-      const lines = [
-        `👑 ORDER ${shop.name.toUpperCase()} (${totalCups} ly)`,
-        ...grouped.map((g, i) => `${i + 1}. ${g.qty}x ${g.drinkName}${g.modifier ? ` [${g.modifier}]` : ''} - ${formatShortMoney(g.total)}`),
-        `-----------------------`,
-        `💰 TỔNG CỘNG: ${formatMoney(totalMoney)}`
-      ];
-      if (includeSplit) {
-        if (sponsor) {
-          lines.push(`👑 ĐẠI GIA BAO HỘI: ${sponsor} (${formatMoney(totalMoney)})`);
-        } else {
-          lines.push(`📋 CHI TIẾT TỰ TRẢ:`);
-          personMap.forEach((items, person) => {
-            lines.push(`• ${person}: ${formatShortMoney(items.reduce((s, it) => s + getItemUnitPrice(it) * it.qty, 0))}`);
-          });
-        }
-      }
-      document.getElementById('zaloMessagePreview').textContent = lines.join('\n');
+      document.getElementById('zaloMessagePreview').textContent = buildOrderMessage(shop.name, orders, sponsor, includeSplit);
     }
 
     function copyZaloOrderMessage() {
@@ -3010,10 +3247,17 @@
     // =========================================================================
     // 10. CHỐT ĐƠN & SỔ TIỀN
     // =========================================================================
-    function saveOrderToHistory() {
+    async function saveOrderToHistory() {
       const shop = getActiveShop();
-      const orders = getActiveShopOrders();
+      let orders = getActiveShopOrders();
       if (!orders.length) return showToast('Giỏ hàng đang trống!', 'error');
+      const waiting = [...new Set(orders.map(o => o.personName))].filter(p => !state.ready[p]);
+      if (waiting.length) {
+        const ok = await askConfirm(`${waiting.join(', ')} chưa bấm "Xong". Vẫn chốt đơn bây giờ?`, 'Vẫn chốt', 'Còn người đang chọn');
+        if (!ok) return;
+        orders = getActiveShopOrders();
+        if (!orders.length) return showToast('Giỏ hàng vừa được người khác chốt hoặc xóa', 'error');
+      }
 
       const sponsor = getCurrentSponsor();
       const totalCups = orders.reduce((s, o) => s + o.qty, 0);
@@ -3052,6 +3296,9 @@
       const ids = new Set(orders.map(o => o.id));
       state.orders = state.orders.filter(o => !ids.has(o.id));
       delete state.sponsorByShop[shop.id];
+      const endRound = state.round && state.round.shopId === shop.id;
+      if (endRound) { state.round = null; state.ready = {}; }
+      state.lastClosed = { histId: rec.id, by: device.me || '', uid: fb.uid, shopName: shop.name, total: totalMoney, at: Date.now() };
       saveCache();
 
       // Đẩy lên mây 1 lần (nguyên khối, không lệch dữ liệu)
@@ -3062,13 +3309,15 @@
         orders.forEach(o => b.delete(orderRef(o.id)));
         const meta = { [`sponsorByShop.${shop.id}`]: f.deleteField(), ...metaStamp() };
         Object.entries(inc).forEach(([did, q]) => { meta[`itemOrderCount.${shop.id}.${did}`] = f.increment(q); });
+        meta.lastClosed = clone(state.lastClosed);
+        if (endRound) { meta.round = null; meta.ready = {}; }
         b.update(fb.roomRef, meta);
         b.commit().catch(cloudErr);
       }
 
       closeBillSheet();
-      showToast(sponsor ? `Đã lưu sổ: 👑 ${sponsor} bao ${formatShortMoney(totalMoney)}!` : 'Đã lưu sổ tiền theo từng tên!');
-      switchMainTab('history');
+      renderOrderScreen();
+      showClosedModal(rec, device.me);
     }
 
     function updateHistoryBadge() {
@@ -3220,7 +3469,8 @@
             </div>
             <div style="padding:12px 14px; display:flex; flex-direction:column; gap:7px; background:rgba(0,0,0,0.28);">${rows}</div>
             <div style="padding:10px 14px; border-top:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between;">
-              <button type="button" data-act="reorder" data-arg="${esc(rec.id)}" style="font-size:12px; font-weight:800; color:#FDE68A; padding:6px 0;">🔄 Đặt lại đơn này</button>
+              <button type="button" data-act="reorder" data-arg="${esc(rec.id)}" style="font-size:12px; font-weight:800; color:#FDE68A; padding:6px 0;">🔄 Đặt lại</button>
+              <button type="button" data-act="copyHistMsg" data-arg="${esc(rec.id)}" style="font-size:12px; font-weight:800; color:#6EE7B7; padding:6px 0;">📋 Tin nhắn</button>
               <button type="button" data-act="deleteHistory" data-arg="${esc(rec.id)}" style="font-size:12px; font-weight:700; color:#94A3B8; padding:6px 0;">Xóa đơn</button>
             </div>
           </div>`;
@@ -3242,6 +3492,7 @@
       const now = Date.now();
       const clones = rec.rawOrders.map((o, i) => cleanOrder({ ...o, id: newId('ord_'), shopId, createdAt: now + i, by: fb.uid }));
       opAddOrders(clones);
+      if (!state.round || !state.shops.some(s => s.id === state.round.shopId)) opStartRound(shopId);
       if (rec.sponsorName) opSetSponsor(shopId, rec.sponsorName);
       switchMainTab('order');
       openBillSheet();
@@ -3409,7 +3660,7 @@
       setSponsor: arg => setOrderSponsor(arg || null),
       removeOrder: removeOrderItem, editOrder: openEditOrder,
       togglePaid: toggleHistoryMemberPaid, reorder: reorderHistory, deleteHistory: deleteHistoryItem,
-      removeDrink: removeDrinkItem, removeTopping: removeToppingItem,
+      removeDrink: removeDrinkItem, removeTopping: removeToppingItem, copyHistMsg: copyHistoryMessage,
       pickMe
     };
     document.addEventListener('click', e => {
@@ -3421,7 +3672,7 @@
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if (isOpen('confirmModal')) return closeConfirm(false);
-      ['addMemberModal', 'meModal', 'drinkSheetBackdrop', 'billSheetBackdrop', 'shopManagerBackdrop', 'syncSettingsBackdrop']
+      ['closedModal', 'addMemberModal', 'meModal', 'drinkSheetBackdrop', 'billSheetBackdrop', 'shopManagerBackdrop', 'syncSettingsBackdrop']
         .some(id => { if (isOpen(id)) { document.getElementById(id).classList.add('hidden'); return true; } return false; });
     });
 
